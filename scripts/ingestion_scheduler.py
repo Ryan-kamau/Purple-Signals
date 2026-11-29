@@ -3,13 +3,18 @@
 Ingestion scheduler: market data refresh + RSS headline ingestion.
 Triggered by Windows Task Scheduler via scripts/run_ingestion.bat.
 Sentiment scoring lives in scripts/sentiment_scheduler.py.
+
+RSS retries: run_step() retries the WHOLE rss step, which refetches feeds that
+already succeeded. Already-stored articles are skipped by early URL-hash dedup
+before any enrichment, so retries do not duplicate rows or repeat intelligence
+work (they only repeat the HTTP fetches and one hash lookup).
 """
 
 import logging
 import sys
 
 from database.session import SessionLocal
-from scrapers.rss_news import RSSNewsIngestor
+from services.news_ingestion_service import NewsIngestionService
 from services.market_service import MarketService
 from services.feature_service.MarketcalculatorService import MarketCalculatorService
 
@@ -29,14 +34,26 @@ def refresh_market(db) -> None:
 
 
 def ingest_rss(db) -> None:
-    results = RSSNewsIngestor.ingest_all_feeds(session=db)
+    results = NewsIngestionService(db).ingest_all_feeds()
+    failed_feeds = [r for r in results if not r.success]
     logger.info(
-        "RSS ingestion complete: feeds=%d fetched=%d saved=%d failed=%d",
+        "RSS ingestion complete: attempted=%d succeeded=%d failed=%d | fetched=%d saved=%d "
+        "duplicates=%d invalid=%d rejected=%d failed_articles=%d",
         len(results),
+        len(results) - len(failed_feeds),
+        len(failed_feeds),
         sum(r.fetched for r in results),
         sum(r.saved for r in results),
-        sum(1 for r in results if not r.success),
+        sum(r.duplicates for r in results),
+        sum(r.invalid for r in results),
+        sum(r.rejected for r in results),
+        sum(r.failed for r in results),
     )
+    for r in failed_feeds:
+        logger.error("Feed failed: %s | %s", r.endpoint, r.error)
+    if failed_feeds:
+        # Raise AFTER logging so run_step() sees the failure and retries.
+        raise RuntimeError(f"{len(failed_feeds)} of {len(results)} RSS feed(s) failed.")
 
 def calculate_features(db) -> None:
     result = MarketCalculatorService(db).process_recent(sessions=30)

@@ -50,7 +50,20 @@ class HeadlineResponse(BaseModel):
 
 class IngestionResponse(BaseModel):
     """
-    Response returned by NewsService ingestion operations.
+    Response returned by news ingestion operations.
+
+    Mutually exclusive outcome counts for a completed run:
+        fetched == invalid + duplicates + rejected + saved + failed
+
+    fetched    raw articles received
+    invalid    failed normalisation / required-field validation
+    duplicates URL already in the batch or DB (incl. confirmed concurrent duplicates)
+    rejected   valid, unique, but dropped by RelevanceFilter
+    saved      committed to the database
+    failed     could not complete processing/persistence (operational failure)
+
+    `rejected` and `failed` default to 0 so existing producers (e.g. NewsService)
+    remain valid; they just won't populate them.
     """
 
     success: bool
@@ -64,6 +77,10 @@ class IngestionResponse(BaseModel):
     duplicates: int
 
     invalid: int
+
+    rejected: int = 0
+
+    failed: int = 0
 
     errors: list[str]
 

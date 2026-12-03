@@ -21,6 +21,7 @@ from datetime import date, datetime
 from typing import Any
 from decimal import Decimal
 from zoneinfo import ZoneInfo
+from config.watchlist import WATCHLIST_SET
 
 from sqlalchemy import func
  
@@ -172,6 +173,11 @@ class MarketService:
             MarketDataResult summarising the pipeline run.
         """
         total = len(raw_records)
+        raw_records = [
+            r for r in raw_records
+            if str(r.get("ticker") or "").upper().strip() in WATCHLIST_SET
+        ]
+        skipped = total - len(raw_records)   # out-of-scope rows count as skipped
         skipped = 0
  
         # Detect fallback source by checking if API data is stale/mocked.

@@ -235,6 +235,6 @@ class DailyMarketFeatures(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime,
         nullable=False,
-        default=now_nairobi(),
-        onupdate=now_nairobi()
+        default=now_nairobi,
+        onupdate=now_nairobi
     )

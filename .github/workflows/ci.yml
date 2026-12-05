@@ -1,0 +1,55 @@
+
+name: Purple Signals CI
+
+on:
+  push:
+    branches: [main]
+
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: windows 10 - 11
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Check Python syntax
+        run: python -m compileall -q .
+
+      - name: Run MarketService tester
+        run: python testers/test_market_service.py
+
+      - name: Run AlertService tester
+        run: python testers/test_AlertService.py
+
+      - name: Run Macro scraper tester
+        run: python testers/test_macro_scraper.py
+
+      - name: Run Macro Features tester
+        run: python testers/test_MacroFeatures.py
+
+      - name: Run Market Calculator service tester
+        run: python testers/test_MarketCalculatorService.py
+
+      - name: Run Master Intelligence tester
+        run: python testers/test_MasterIntelligenceService.py
+
+      - name: Run news_ingestion tester
+        run: python testers/test_news_ingestion.py
+
+
+
+      

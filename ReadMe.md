@@ -111,16 +111,17 @@ Conventions that hold across the codebase:
 
 ## Tech stack
 
-| Technology | Role |
-|---|---|
-| Python, FastAPI, Pydantic | API and response schemas |
-| SQLAlchemy 2.x, MySQL (PyMySQL driver) | ORM and storage |
-| `requests`, `feedparser` | Market API and RSS fetching |
-| `pdfplumber`, Camelot, `rapidfuzz` | KNBS PDF table extraction |
-| `transformers` (FinBERT) | Headline sentiment |
-| `python-dotenv` | Configuration from `.env` |
-| `python-multipart` | CSV upload endpoint |
-| Windows Task Scheduler (`.bat` wrappers) | Scheduled runs |
+Technology	                    |Role
+Python 3.12	                    |Application runtime
+FastAPI, Uvicorn, Pydantic      | API and validation
+SQLAlchemy 2.x, PyMySQL, MySQL	|ORM and storage
+Requests, feedparser	        |Market API and RSS
+pdfplumber, Camelot, pypdf	    |PDF extraction
+rapidfuzz	                    |Text matching
+Transformers, PyTorch	        |FinBERT sentiment analysis
+NumPy, Pandas	                |Numerical computation and data processing
+python-dotenv	                |Environment configuration
+python-multipart	            |CSV upload endpoints
 
 The authoritative dependency list is `requirements.txt`.
 

@@ -38,33 +38,33 @@ jobs:
         run: python -m compileall -q .
 
       - name: Run Macro scraper tester
-        run: python testers/test_macro_scraper.py
+        run: python -m testers.test_macro_scraper
 
       - name: Run Macro Features tester
-        run: python testers/test_MacroFeatures.py
+        run: python -m testers.test_MacroFeatures
 
       - name: Run Market Calculator service tester
-        run: python testers/test_MarketCalculatorService.py
-        
+        run: python -m testers.test_MarketCalculatorService
+
       - name: Run AlertService tester
         env:
           test_database_url: ${{ secrets.TEST_DATABASE_URL }}
-        run: python testers/test_AlertService.py
+        run: python -m testers.test_AlertService
 
       - name: Run Master Intelligence tester
         env:
           test_database_url: ${{ secrets.TEST_DATABASE_URL }}
-        run: python testers/test_MasterIntelligenceService.py
+        run: python -m testers.test_MasterIntelligenceService
 
       - name: Run MarketService tester
         env:
           test_database_url: ${{ secrets.TEST_DATABASE_URL }}
-        run: python testers/test_market_service.py
+        run: python -m testers.test_market_service
 
       - name: Run news_ingestion tester
         env:
           test_database_url: ${{ secrets.TEST_DATABASE_URL }}
-        run: python testers/test_news_ingestion.py
+        run: python -m testers.test_news_ingestion
 
 
 

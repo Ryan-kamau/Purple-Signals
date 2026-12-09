@@ -1,0 +1,143 @@
+# Copy to: .github/workflows/scheduled-pipeline.yml
+#
+# Runs the Purple Signals pipeline once per weekday, after the NSE close.
+# GitHub cron is UTC. Nairobi is UTC+3, so 12:30 UTC = 15:30 EAT.
+# Cron start times can be delayed by several minutes when GitHub is busy.
+#
+# Required repository secrets (Settings > Secrets and variables > Actions):
+#   DATABASE_URL    e.g. mysql+pymysql://user:pass@host:4000/purple_signals
+#   RAPID_API_KEY   RapidAPI key for the NSE quotes API
+#
+# One-time setup: create the tables once, from your machine, with
+#   python -m database.init_db      (DATABASE_URL pointing at the hosted DB)
+
+name: Scheduled pipeline
+
+on:
+  schedule:
+    - cron: "30 12 * * 1-5"   # weekdays 15:30 EAT
+  workflow_dispatch:          # manual "Run workflow" button
+
+concurrency:
+  group: purple-signals-pipeline
+  cancel-in-progress: false   # never run two pipelines against the DB at once
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      RAPID_API_KEY: ${{ secrets.RAPID_API_KEY }}
+      PYTHONUNBUFFERED: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      #Dependencies are installed and cached
+      - name: Cache pip packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      # FinBERT is downloaded on first use; cache it so later runs skip the download.
+      - name: Cache FinBERT model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: finbert-ProsusAI-v1
+
+      # Run the pipeline stages in order, logging output to files in logs/ and preserving them as artifacts.
+      
+      - name: 1. Market refresh, RSS ingestion, market features
+        run: |
+          mkdir -p logs
+          LOG_FILE="logs/ingestion_$(TZ=Africa/Nairobi date +%F).log"
+          find logs -name 'ingestion_*.log' -type f -mtime +8 -delete
+
+          printf "\n===== STARTED: %s =====\n" "$(TZ=Africa/Nairobi date)" >> "$LOG_FILE"
+
+          if python -m scripts.ingestion_scheduler >> "$LOG_FILE" 2>&1; then
+            EXIT_CODE=0
+          else
+            EXIT_CODE=$?
+          fi
+
+          printf "===== FINISHED: %s | EXIT CODE: %s =====\n" "$(TZ=Africa/Nairobi date)" "$EXIT_CODE" >> "$LOG_FILE"
+          exit "$EXIT_CODE"
+
+      - name: 2. Sentiment scoring and news features
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p logs
+          LOG_FILE="logs/sentiment_$(TZ=Africa/Nairobi date +%F).log"
+          find logs -name 'sentiment_*.log' -type f -mtime +8 -delete
+
+          printf "\n===== STARTED: %s =====\n" "$(TZ=Africa/Nairobi date)" >> "$LOG_FILE"
+
+          if python -m scripts.sentiment_scheduler >> "$LOG_FILE" 2>&1; then
+            EXIT_CODE=0
+          else
+            EXIT_CODE=$?
+          fi
+
+          printf "===== FINISHED: %s | EXIT CODE: %s =====\n" "$(TZ=Africa/Nairobi date)" "$EXIT_CODE" >> "$LOG_FILE"
+          exit "$EXIT_CODE"
+
+      - name: 3. Signals
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p logs
+          LOG_FILE="logs/signals_$(TZ=Africa/Nairobi date +%F).log"
+          find logs -name 'signals_*.log' -type f -mtime +8 -delete
+
+          printf "\n===== STARTED: %s =====\n" "$(TZ=Africa/Nairobi date)" >> "$LOG_FILE"
+
+          if python -m scripts.signal_scheduler >> "$LOG_FILE" 2>&1; then
+            EXIT_CODE=0
+          else
+            EXIT_CODE=$?
+          fi
+
+          printf "===== FINISHED: %s | EXIT CODE: %s =====\n" "$(TZ=Africa/Nairobi date)" "$EXIT_CODE" >> "$LOG_FILE"
+          exit "$EXIT_CODE"
+
+      - name: 4. Alerts
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p logs
+          LOG_FILE="logs/alerts_$(TZ=Africa/Nairobi date +%F).log"
+          find logs -name 'alerts_*.log' -type f -mtime +8 -delete
+
+          printf "\n===== STARTED: %s =====\n" "$(TZ=Africa/Nairobi date)" >> "$LOG_FILE"
+
+          if python -m scripts.alert_scheduler >> "$LOG_FILE" 2>&1; then
+            EXIT_CODE=0
+          else
+            EXIT_CODE=$?
+          fi
+
+          printf "===== FINISHED: %s | EXIT CODE: %s =====\n" "$(TZ=Africa/Nairobi date)" "$EXIT_CODE" >> "$LOG_FILE"
+          exit "$EXIT_CODE"
+
+      # Preserve logs even when one or more pipeline stages fail.
+      - name: Upload pipeline logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: purple-signals-logs-${{ github.run_id }}
+          path: logs/*.log
+          retention-days: 30
+          if-no-files-found: warn

@@ -37,12 +37,6 @@ jobs:
       - name: Check Python syntax
         run: python -m compileall -q .
 
-      - name: Run MarketService tester
-        run: python testers/test_market_service.py
-
-      - name: Run AlertService tester
-        run: python testers/test_AlertService.py
-
       - name: Run Macro scraper tester
         run: python testers/test_macro_scraper.py
 
@@ -51,11 +45,25 @@ jobs:
 
       - name: Run Market Calculator service tester
         run: python testers/test_MarketCalculatorService.py
+        
+      - name: Run AlertService tester
+        env:
+          test_database_url: ${{ secrets.TEST_DATABASE_URL }}
+        run: python testers/test_AlertService.py
 
       - name: Run Master Intelligence tester
+        env:
+          test_database_url: ${{ secrets.TEST_DATABASE_URL }}
         run: python testers/test_MasterIntelligenceService.py
 
+      - name: Run MarketService tester
+        env:
+          test_database_url: ${{ secrets.TEST_DATABASE_URL }}
+        run: python testers/test_market_service.py
+
       - name: Run news_ingestion tester
+        env:
+          test_database_url: ${{ secrets.TEST_DATABASE_URL }}
         run: python testers/test_news_ingestion.py
 
 

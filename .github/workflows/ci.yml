@@ -34,8 +34,15 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+
       - name: Check Python syntax
         run: python -m compileall -q .
+
+      - name: Check database configuration
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          python -c "import os; print('DATABASE_URL configured:', bool(os.getenv('DATABASE_URL')))"
 
       - name: Run Macro scraper tester
         run: python -m testers.test_macro_scraper

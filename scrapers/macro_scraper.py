@@ -109,8 +109,6 @@ import urllib3
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 from rapidfuzz import fuzz
-import platform
-
 
 # ---------------------------------------------------------------------------
 # Logging configuration
@@ -122,12 +120,8 @@ logging.basicConfig(
 )
 logger = logging.getLogger("knbs_extractor")
 # KNBS PDF download SSL configuration
-KNBS_VERIFY_SSL = os.getenv("KNBS_VERIFY_SSL", "true").lower() != "false"
+KNBS_VERIFY_SSL =  False
 
-#using trustore
-if platform.system() == "Windows":
-    import truststore
-    truststore.inject_into_ssl()
 
 # ---------------------------------------------------------------------------
 # CLASS: PDFManager
@@ -218,20 +212,21 @@ class PDFManager:
         session.mount("https://", adapter)
 
         # Use a custom CA bundle if provided; otherwise use SSL verification setting.
-        verify =  KNBS_VERIFY_SSL
+        verify = KNBS_VERIFY_SSL
 
+        
         try:
             with warnings.catch_warnings():
 
-                # Suppress insecure-request warnings only for this download.
-                if verify is False:
+                if not verify:
                     warnings.simplefilter(
                         "ignore",
-                        urllib3.exceptions.InsecureRequestWarning,
+                        urllib3.exceptions.InsecureRequestWarning
                     )
+
                     logger.warning(
-                        "SSL verification disabled for %s",
-                        pdf_url,
+                        "SSL certificate verification disabled for %s",
+                        pdf_url
                     )
 
                 response = session.get(

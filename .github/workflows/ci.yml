@@ -45,12 +45,18 @@ jobs:
           python -c "import os; print('DATABASE_URL configured:', bool(os.getenv('DATABASE_URL')))"
 
       - name: Run Macro scraper tester
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python -m testers.test_macro_scraper
 
       - name: Run Macro Features tester
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python -m testers.test_MacroFeatures
 
       - name: Run Market Calculator service tester
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python -m testers.test_MarketCalculatorService
 
       - name: Run AlertService tester

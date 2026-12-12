@@ -37,7 +37,7 @@ jobs:
 
       - name: Check Python syntax
         run: python -m compileall -q .
-
+      #checkng db connection with tidb
       - name: Check database configuration
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}

@@ -69,21 +69,25 @@ jobs:
       - name: Run AlertService tester
         env:
           TEST_DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python -m testers.test_AlertService
 
       - name: Run Master Intelligence tester
         env:
           TEST_DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python -m testers.test_MasterIntelligenceService
 
       - name: Run MarketService tester
         env:
           TEST_DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python -m testers.test_market_service
 
       - name: Run news_ingestion tester
         env:
           TEST_DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python -m testers.test_news_ingestion
 
 

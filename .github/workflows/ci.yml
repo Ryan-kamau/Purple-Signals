@@ -10,7 +10,21 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest    
+    runs-on: ubuntu-latest 
+
+        services:
+          mysql:
+            image: mysql:8.0
+            env:
+              MYSQL_ROOT_PASSWORD: testpassword
+              MYSQL_DATABASE: purple_signals_test
+            ports:
+              - 3306:3306
+            options: >-
+              --health-cmd="mysqladmin ping -h 127.0.0.1 -ptestpassword"
+              --health-interval=10s
+              --health-timeout=5s
+              --health-retries=10   
 
     steps:
       - name: Checkout repository
@@ -44,13 +58,6 @@ jobs:
         run: |
           python -c "import os; print('DATABASE_URL configured:', bool(os.getenv('DATABASE_URL')))"
 
-      #Checking db connection with test local database
-      - name: Check test database configuration
-        env:
-          TEST_DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
-        run: |
-          python -c "import os; print('TEST_DATABASE_URL configured:', bool(os.getenv('TEST_DATABASE_URL')))"
-      
       - name: Run Macro scraper tester
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -68,25 +75,25 @@ jobs:
 
       - name: Run AlertService tester
         env:
-          TEST_DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
+          TEST_DATABASE_URL: mysql+pymysql://root:testpassword@127.0.0.1:3306/purple_signals_test
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python -m testers.test_AlertService
 
       - name: Run Master Intelligence tester
         env:
-          TEST_DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
+          TEST_DATABASE_URL: mysql+pymysql://root:testpassword@127.0.0.1:3306/purple_signals_test
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python -m testers.test_MasterIntelligenceService
 
       - name: Run MarketService tester
         env:
-          TEST_DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
+          TEST_DATABASE_URL: mysql+pymysql://root:testpassword@127.0.0.1:3306/purple_signals_test
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python -m testers.test_market_service
 
       - name: Run news_ingestion tester
         env:
-          TEST_DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
+          TEST_DATABASE_URL: mysql+pymysql://root:testpassword@127.0.0.1:3306/purple_signals_test
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python -m testers.test_news_ingestion
 

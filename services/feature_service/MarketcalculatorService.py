@@ -688,7 +688,7 @@ class MarketCalculatorService:
         return sorted({row[0] for row in rows})
 
     def _get_tickers_for_date(self, target_date: date) -> list[str]:
-        start, end = self._nairobi_day_bounds(target_date)
+        start, end = nairobi_day_bounds(target_date)
         rows = self.db.execute(
             select(MarketData.ticker)
             .distinct()
@@ -697,8 +697,8 @@ class MarketCalculatorService:
         return sorted({row[0] for row in rows})
 
     def _get_tickers_for_range(self, start_date: date, end_date: date) -> list[str]:
-        start, _ = self._nairobi_day_bounds(start_date)
-        _, end = self._nairobi_day_bounds(end_date)
+        start, _ = nairobi_day_bounds(start_date)
+        _, end = nairobi_day_bounds(end_date)
         rows = self.db.execute(
             select(MarketData.ticker)
             .distinct()

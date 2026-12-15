@@ -44,6 +44,13 @@ jobs:
         run: |
           python -c "import os; print('DATABASE_URL configured:', bool(os.getenv('DATABASE_URL')))"
 
+      #Checking db connection with test local database
+      - name: Check test database configuration
+        env:
+          TEST_DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
+        run: |
+          python -c "import os; print('TEST_DATABASE_URL configured:', bool(os.getenv('TEST_DATABASE_URL')))"
+      
       - name: Run Macro scraper tester
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}

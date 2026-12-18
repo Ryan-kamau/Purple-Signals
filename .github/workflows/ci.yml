@@ -89,7 +89,7 @@ jobs:
         env:
           TEST_DATABASE_URL: mysql+pymysql://root:testpassword@127.0.0.1:3306/purple_signals_test
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: python -m testers.test_market_service
+        run: python -m testers.test_market_service --all
 
       - name: Run news_ingestion tester
         env:
